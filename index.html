@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Sarcasm Index</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #14121c;
+    --card: #1f1c2c;
+    --accent: #ff5da2;
+    --accent2: #ffd23f;
+    --text: #f4f1fa;
+    --muted: #9b95ad;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: radial-gradient(circle at top, #221f33, #100e17 70%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow-x: hidden;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: env(safe-area-inset-top, 20px) 18px calc(env(safe-area-inset-bottom, 20px) + 18px);
+    min-height: 100%;
+  }
+  header {
+    text-align: center;
+    margin-top: 12px;
+  }
+  h1 {
+    font-size: 1.8rem;
+    margin: 0;
+    letter-spacing: 0.5px;
+  }
+  h1 span { display: inline-block; transform: rotate(-4deg); }
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin-top: 6px;
+    max-width: 320px;
+  }
+  .total-card {
+    margin-top: 22px;
+    width: 100%;
+    max-width: 360px;
+    background: linear-gradient(135deg, var(--accent), #b23a68);
+    border-radius: 24px;
+    padding: 22px;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(255, 93, 162, 0.25);
+  }
+  .total-number {
+    font-size: 4rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .total-label {
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-size: 0.75rem;
+    opacity: 0.9;
+    margin-top: 6px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+    max-width: 360px;
+    margin-top: 18px;
+  }
+  .phrase-card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 14px 10px;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .phrase-count {
+    font-size: 1.9rem;
+    font-weight: 700;
+    color: var(--accent2);
+  }
+  .phrase-label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .status {
+    margin-top: 22px;
+    min-height: 1.3em;
+    font-size: 0.95rem;
+    color: var(--muted);
+    text-align: center;
+  }
+  .transcript {
+    margin-top: 8px;
+    min-height: 1.4em;
+    font-size: 0.85rem;
+    color: #cfc9de;
+    text-align: center;
+    max-width: 340px;
+    font-style: italic;
+  }
+  .mic-button {
+    margin-top: 26px;
+    width: 132px;
+    height: 132px;
+    border-radius: 50%;
+    border: none;
+    background: var(--accent);
+    color: white;
+    font-size: 2.6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 0 0 rgba(255, 93, 162, 0.6);
+    transition: transform 0.15s ease, background 0.2s ease;
+  }
+  .mic-button:active { transform: scale(0.95); }
+  .mic-button.listening {
+    background: #ff2f6d;
+    animation: pulse 1.6s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(255, 47, 109, 0.55); }
+    70% { box-shadow: 0 0 0 22px rgba(255, 47, 109, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 47, 109, 0); }
+  }
+  .mic-hint {
+    margin-top: 10px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .reset-button {
+    margin-top: 24px;
+    background: none;
+    border: 1px solid rgba(255,255,255,0.15);
+    color: var(--muted);
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+  }
+  .reset-button:active { background: rgba(255,255,255,0.08); }
+  .unsupported {
+    max-width: 340px;
+    margin-top: 28px;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 18px;
+    text-align: center;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--muted);
+    display: none;
+  }
+  footer {
+    margin-top: auto;
+    padding-top: 26px;
+    font-size: 0.72rem;
+    color: #6b6580;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🙄 Sarcasm <span>Index</span></h1>
+  <p class="subtitle">Tap the mic and let it count every "wow", "really", "oh really" and "no way" your friends fake at you.</p>
+</header>
+
+<div class="total-card">
+  <div class="total-number" id="totalCount">0</div>
+  <div class="total-label">Sarcastic remarks detected</div>
+</div>
+
+<div class="grid">
+  <div class="phrase-card">
+    <div class="phrase-count" id="count-wow">0</div>
+    <div class="phrase-label">"Wow"</div>
+  </div>
+  <div class="phrase-card">
+    <div class="phrase-count" id="count-really">0</div>
+    <div class="phrase-label">"Really"</div>
+  </div>
+  <div class="phrase-card">
+    <div class="phrase-count" id="count-oh-really">0</div>
+    <div class="phrase-label">"Oh really"</div>
+  </div>
+  <div class="phrase-card">
+    <div class="phrase-count" id="count-no-way">0</div>
+    <div class="phrase-label">"No way"</div>
+  </div>
+</div>
+
+<button class="mic-button" id="micButton" aria-label="Start listening">🎤</button>
+<div class="mic-hint" id="micHint">Tap to start listening</div>
+<div class="status" id="status"></div>
+<div class="transcript" id="transcript"></div>
+
+<button class="reset-button" id="resetButton">Reset counts</button>
+
+<div class="unsupported" id="unsupported">
+  Your browser doesn't support speech recognition. On iPhone, open this page in <strong>Safari</strong> (not Chrome) and make sure iOS is up to date.
+</div>
+
+<footer>For entertainment purposes only. No audio leaves your device.</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "sarcasm-index-counts-v1";
+
+  var phrases = [
+    { key: "wow",       label: "Wow",       pattern: /\bwow+\b/gi,           elId: "count-wow" },
+    { key: "oh-really",  label: "Oh really", pattern: /\boh\s+really\b/gi,   elId: "count-oh-really" },
+    { key: "really",    label: "Really",    pattern: /\breally\b/gi,        elId: "count-really" },
+    { key: "no-way",    label: "No way",    pattern: /\bno\s+way\b/gi,      elId: "count-no-way" }
+  ];
+
+  var counts = {};
+  phrases.forEach(function (p) { counts[p.key] = 0; });
+
+  function loadCounts() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      phrases.forEach(function (p) {
+        if (typeof saved[p.key] === "number") counts[p.key] = saved[p.key];
+      });
+    } catch (e) { /* ignore */ }
+  }
+
+  function saveCounts() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(counts)); } catch (e) { /* ignore */ }
+  }
+
+  function renderCounts() {
+    var total = 0;
+    phrases.forEach(function (p) {
+      document.getElementById(p.elId).textContent = counts[p.key];
+      total += counts[p.key];
+    });
+    document.getElementById("totalCount").textContent = total;
+  }
+
+  function registerMatches(text) {
+    var found = false;
+    phrases.forEach(function (p) {
+      var matches = text.match(p.pattern);
+      if (matches && matches.length) {
+        counts[p.key] += matches.length;
+        found = true;
+      }
+    });
+    if (found) {
+      saveCounts();
+      renderCounts();
+    }
+  }
+
+  loadCounts();
+  renderCounts();
+
+  var micButton = document.getElementById("micButton");
+  var micHint = document.getElementById("micHint");
+  var statusEl = document.getElementById("status");
+  var transcriptEl = document.getElementById("transcript");
+  var resetButton = document.getElementById("resetButton");
+  var unsupportedEl = document.getElementById("unsupported");
+
+  var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    micButton.style.display = "none";
+    micHint.style.display = "none";
+    unsupportedEl.style.display = "block";
+    resetButton.style.display = "none";
+  } else {
+    var recognition = null;
+    var listening = false;      // user's intent: should we be listening
+    var recognizing = false;    // is a recognition session currently active
+    var restartTimer = null;
+
+    function createRecognition() {
+      var r = new SpeechRecognition();
+      r.continuous = true;
+      r.interimResults = true;
+      r.lang = "en-US";
+
+      r.onstart = function () {
+        recognizing = true;
+        statusEl.textContent = "Listening…";
+      };
+
+      r.onresult = function (event) {
+        var interim = "";
+        var finalText = "";
+        for (var i = event.resultIndex; i < event.results.length; i++) {
+          var result = event.results[i];
+          if (result.isFinal) {
+            finalText += result[0].transcript + " ";
+          } else {
+            interim += result[0].transcript;
+          }
+        }
+        if (finalText.trim()) {
+          transcriptEl.textContent = '"' + finalText.trim() + '"';
+          registerMatches(finalText);
+        } else if (interim.trim()) {
+          transcriptEl.textContent = '"' + interim.trim() + '"';
+        }
+      };
+
+      r.onerror = function (event) {
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          statusEl.textContent = "Microphone access denied. Enable it in Settings > Safari > Microphone.";
+          listening = false;
+          setListeningUI(false);
+        } else if (event.error === "no-speech") {
+          // iOS Safari fires this frequently during silence; ignore and let onend restart.
+        } else {
+          statusEl.textContent = "Hiccup: " + event.error + ". Retrying…";
+        }
+      };
+
+      r.onend = function () {
+        recognizing = false;
+        if (listening) {
+          // iOS Safari stops recognition after short pauses; restart automatically.
+          restartTimer = setTimeout(function () {
+            if (listening) startRecognition();
+          }, 250);
+        } else {
+          statusEl.textContent = "";
+          transcriptEl.textContent = "";
+        }
+      };
+
+      return r;
+    }
+
+    function startRecognition() {
+      if (recognizing) return;
+      recognition = createRecognition();
+      try {
+        recognition.start();
+      } catch (e) {
+        // start() can throw if called too soon after a previous start; retry shortly.
+        restartTimer = setTimeout(function () {
+          if (listening) startRecognition();
+        }, 300);
+      }
+    }
+
+    function stopRecognition() {
+      listening = false;
+      if (restartTimer) clearTimeout(restartTimer);
+      if (recognition) {
+        try { recognition.stop(); } catch (e) { /* ignore */ }
+      }
+    }
+
+    function setListeningUI(isListening) {
+      if (isListening) {
+        micButton.classList.add("listening");
+        micButton.textContent = "🛑";
+        micButton.setAttribute("aria-label", "Stop listening");
+        micHint.textContent = "Tap to stop";
+      } else {
+        micButton.classList.remove("listening");
+        micButton.textContent = "🎤";
+        micButton.setAttribute("aria-label", "Start listening");
+        micHint.textContent = "Tap to start listening";
+      }
+    }
+
+    micButton.addEventListener("click", function () {
+      if (!listening) {
+        listening = true;
+        setListeningUI(true);
+        startRecognition();
+      } else {
+        setListeningUI(false);
+        stopRecognition();
+      }
+    });
+  }
+
+  resetButton.addEventListener("click", function () {
+    phrases.forEach(function (p) { counts[p.key] = 0; });
+    saveCounts();
+    renderCounts();
+  });
+})();
+</script>
+
+</body>
+</html>
